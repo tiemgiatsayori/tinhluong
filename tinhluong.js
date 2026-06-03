@@ -209,9 +209,22 @@ function exportExcel() {
     }
   }
 
+  // Find indices for bank info columns in original headers
+  const idIndex = headers.indexOf("ID");
+  const soTaiKhoanIndex = headers.indexOf("Số tài khoản");
+  const maNganHangIndex = headers.indexOf("Mã ngân hàng");
+
   // Process each employee's data
   for (const [lowerCaseName, rows] of Object.entries(groupedData)) {
     const originalName = nameMapping.get(lowerCaseName); // Get the original name for the sheet title
+
+    // Get bank info from the last row of this employee's data
+    const lastRow = rows[rows.length - 1];
+    const bankInfo = {
+      id: idIndex !== -1 ? (lastRow[idIndex] || "") : "",
+      soTaiKhoan: soTaiKhoanIndex !== -1 ? (lastRow[soTaiKhoanIndex] || "") : "",
+      maNganHang: maNganHangIndex !== -1 ? (lastRow[maNganHangIndex] || "") : "",
+    };
 
     // Filter data rows to include only desired columns
     const filteredData = rows.map((row) => {
@@ -340,10 +353,27 @@ function exportExcel() {
       const numTamUng = 5;
       const tamUngRefs = [];
 
+      // Bank info labels and values to place on Tạm ứng 4, Tạm ứng 5, Thực lãnh
+      const bankInfoRows = [
+        { label: "ID", value: bankInfo.id },
+        { label: "Số tài khoản", value: bankInfo.soTaiKhoan },
+        { label: "Mã ngân hàng", value: bankInfo.maNganHang },
+      ];
+
       for (let i = 1; i <= numTamUng; i++) {
         const tamUngRow = Array(filteredHeaders.length).fill("");
         tamUngRow[gioLuongIndex - 1] = `Tạm ứng ${i}`;
         tamUngRow[gioLuongIndex] = 0;
+
+        // Place bank info on Tạm ứng 4 and Tạm ứng 5
+        if (i === 4) {
+          tamUngRow[0] = bankInfoRows[0].label;
+          tamUngRow[1] = bankInfoRows[0].value;
+        } else if (i === 5) {
+          tamUngRow[0] = bankInfoRows[1].label;
+          tamUngRow[1] = bankInfoRows[1].value;
+        }
+
         processedData.push(tamUngRow);
 
         // Excel row number of the row we just pushed:
@@ -354,6 +384,10 @@ function exportExcel() {
       // === Thực lãnh row (using SUM) ===
       const thucLanhRow = Array(filteredHeaders.length).fill("");
       thucLanhRow[gioLuongIndex - 1] = "Thực lãnh";
+
+      // Place bank info on Thực lãnh row
+      thucLanhRow[0] = bankInfoRows[2].label;
+      thucLanhRow[1] = bankInfoRows[2].value;
 
       // Build Excel formula: =Tổng_lương - SUM(firstTamUng:lastTamUng)
       const firstRef = tamUngRefs[0];
