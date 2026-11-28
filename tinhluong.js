@@ -213,6 +213,16 @@ function exportExcel() {
   const idIndex = headers.indexOf("ID");
   const soTaiKhoanIndex = headers.indexOf("Số tài khoản");
   const maNganHangIndex = headers.indexOf("Mã ngân hàng");
+  const luongMoiGioIndex = headers.indexOf("Lương mỗi giờ");
+  const DEFAULT_LUONG_MOI_GIO = 15000;
+
+  // Parse an hourly wage cell ("20000", "20,000", "20.000 đ", ...) into a number.
+  // VND has no decimals, so keep digits only. Returns null if not a positive number.
+  function parseLuong(value) {
+    const digits = String(value || "").replace(/\D/g, "");
+    const number = Number(digits);
+    return digits && number > 0 ? number : null;
+  }
 
   // Process each employee's data
   for (const [lowerCaseName, rows] of Object.entries(groupedData)) {
@@ -225,6 +235,11 @@ function exportExcel() {
       soTaiKhoan: soTaiKhoanIndex !== -1 ? (lastRow[soTaiKhoanIndex] || "") : "",
       maNganHang: maNganHangIndex !== -1 ? (lastRow[maNganHangIndex] || "") : "",
     };
+
+    // Hourly wage from the last row of this employee's data, else default
+    const luongMoiGio =
+      (luongMoiGioIndex !== -1 ? parseLuong(lastRow[luongMoiGioIndex]) : null) ??
+      DEFAULT_LUONG_MOI_GIO;
 
     // Filter data rows to include only desired columns
     const filteredData = rows.map((row) => {
@@ -333,7 +348,7 @@ function exportExcel() {
       // Row: Lương mỗi giờ
       const luongMoiGioRow = Array(filteredHeaders.length).fill("");
       luongMoiGioRow[gioLuongIndex - 1] = "Lương mỗi giờ";
-      luongMoiGioRow[gioLuongIndex] = 15000;
+      luongMoiGioRow[gioLuongIndex] = luongMoiGio;
       processedData.push(luongMoiGioRow);
 
       // Row: Tổng lương
